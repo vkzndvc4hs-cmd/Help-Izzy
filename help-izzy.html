@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Help Izzy!</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Trebuchet MS",Arial,sans-serif;background:linear-gradient(135deg,#fff4d6,#dff7ff);color:#243447}
+.game{max-width:1000px;margin:auto;padding:20px}
+.header{text-align:center;margin-bottom:15px}
+.logo{font-size:clamp(2rem,6vw,3.5rem);font-weight:900;color:#ff7a59;text-shadow:3px 3px 0 #ffd166}
+.subtitle{font-size:1rem;color:#52606d}
+.story{background:white;border-radius:25px;padding:18px;box-shadow:0 8px 20px rgba(0,0,0,.08);display:flex;align-items:center;gap:15px;margin-bottom:18px}
+.izzy-big{font-size:4rem}.story-text h2{margin:0 0 5px;color:#ef476f}.story-text p{margin:0;line-height:1.5}
+.progress-card{background:white;border-radius:20px;padding:15px;margin-bottom:18px;box-shadow:0 6px 15px rgba(0,0,0,.06)}
+.progress-info{display:flex;justify-content:space-between;font-weight:bold;margin-bottom:8px}
+.progress-bar{height:18px;background:#e8edf2;border-radius:20px;overflow:hidden}
+.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#06d6a0,#118ab2);border-radius:20px;transition:width .6s ease}
+.map{background:#d8f3dc;border:4px solid #95d5b2;border-radius:25px;padding:18px;margin-bottom:20px;overflow:hidden}
+.map-title{text-align:center;font-weight:bold;margin-bottom:15px;color:#2d6a4f}
+.path{position:relative;height:110px;display:flex;align-items:center;justify-content:space-between}
+.path-line{position:absolute;left:5%;right:5%;top:50%;height:12px;background:#f4a261;border-radius:20px;z-index:0}
+.checkpoint{position:relative;z-index:2;width:45px;height:45px;border-radius:50%;background:white;border:4px solid #f4a261;display:flex;align-items:center;justify-content:center;font-weight:bold}
+.checkpoint.completed{background:#06d6a0;color:white;border-color:#06d6a0}
+.checkpoint.current{transform:scale(1.2);border-color:#ef476f}
+.izzy-marker{position:absolute;z-index:5;top:4px;left:1%;font-size:2.4rem;transition:left .8s cubic-bezier(.2,.8,.2,1)}
+.mocha{position:absolute;right:0;top:35px;font-size:2.5rem}
+.question-card{background:white;border-radius:30px;padding:25px;box-shadow:0 10px 25px rgba(0,0,0,.08)}
+.question-number{text-align:center;color:#118ab2;font-weight:bold;margin-bottom:8px}
+.instruction{text-align:center;font-size:1.05rem;margin-bottom:20px}
+.picture{width:min(260px,80vw);height:190px;margin:auto;border-radius:25px;background:#fff3b0;display:flex;align-items:center;justify-content:center;font-size:7rem;border:5px solid #ffd166;box-shadow:inset 0 -8px rgba(0,0,0,.04)}
+.sentence-box{margin:20px auto;text-align:center;max-width:800px}
+.sentence{font-size:clamp(1.4rem,4vw,2rem);font-weight:bold;line-height:1.6}
+.word{display:inline-block;margin:4px;padding:6px 10px;border-radius:12px;background:#eef2f7;transition:.3s}
+.word.current{background:#ffd166;transform:scale(1.08)}
+.word.correct{background:#06d6a0;color:white}
+.word.wrong{background:#ef476f;color:white}
+.speaking-area{text-align:center;margin-top:20px}
+.target-label{font-size:.95rem;color:#66788a}
+.target-word{font-size:2.2rem;font-weight:900;color:#118ab2;margin:5px 0 15px}
+.mic-button{width:90px;height:90px;border-radius:50%;border:none;background:#ef476f;color:white;font-size:2.5rem;cursor:pointer;box-shadow:0 7px 0 #c92d53;transition:.2s}
+.mic-button:hover{transform:translateY(-2px)}
+.mic-button:active{transform:translateY(5px);box-shadow:0 2px 0 #c92d53}
+.mic-button.listening{animation:pulse 1s infinite;background:#06d6a0;box-shadow:0 7px 0 #049a75}
+@keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
+.status{min-height:30px;margin-top:15px;font-weight:bold}.heard{color:#66788a;font-size:.95rem}
+.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:20px}
+.btn{border:none;padding:13px 22px;border-radius:15px;font-size:1rem;font-weight:bold;cursor:pointer}
+.btn-next{background:#118ab2;color:white}.btn-retry{background:#ffd166;color:#493b00}.btn-restart{background:#ef476f;color:white}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.success{display:none;text-align:center;padding:35px 15px}.success.show{display:block}
+.success-cat{font-size:7rem;animation:bounce 1.2s infinite}
+@keyframes bounce{50%{transform:translateY(-15px)}}
+.success h1{color:#06a77d;font-size:2.5rem}.final-score{font-size:1.4rem;font-weight:bold}
+@media(max-width:600px){
+.game{padding:12px}.story{align-items:flex-start}.izzy-big{font-size:3rem}.path{height:90px}
+.checkpoint{width:34px;height:34px;border-width:3px;font-size:.8rem}.izzy-marker{font-size:2rem}.mocha{font-size:2rem;top:35px}
+.question-card{padding:18px}
+}
+</style>
+</head>
+<body>
+<main class="game" id="game">
+<div class="header">
+<div class="logo">🐾 HELP IZZY! 🐾</div>
+<div class="subtitle">Help Izzy find her lost cat, Mocha!</div>
+</div>
+
+<section class="story">
+<div class="izzy-big">👧🏻</div>
+<div class="story-text">
+<h2>Oh no! Izzy needs your help!</h2>
+<p>Izzy's cat, <strong>Mocha 🐱</strong>, is lost! Help Izzy travel through the forest by speaking the English words correctly.</p>
+</div>
+</section>
+
+<section class="progress-card">
+<div class="progress-info"><span>🗺️ Journey Progress</span><span id="progressText">0 / 8</span></div>
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+</section>
+
+<section class="map">
+<div class="map-title">🌳 Izzy's Journey to Find Mocha 🌳</div>
+<div class="path">
+<div class="path-line"></div>
+<div class="izzy-marker" id="izzyMarker">👧🏻</div>
+<div class="checkpoint current" id="cp0">1</div>
+<div class="checkpoint" id="cp1">2</div>
+<div class="checkpoint" id="cp2">3</div>
+<div class="checkpoint" id="cp3">4</div>
+<div class="checkpoint" id="cp4">5</div>
+<div class="checkpoint" id="cp5">6</div>
+<div class="checkpoint" id="cp6">7</div>
+<div class="checkpoint" id="cp7">8</div>
+<div class="mocha">🐱</div>
+</div>
+</section>
+
+<section class="question-card" id="questionCard">
+<div class="question-number" id="questionNumber">QUESTION 1</div>
+<div class="instruction">Look at the picture and say the sentence <strong>word by word</strong>.</div>
+<div class="picture" id="picture">☀️</div>
+<div class="sentence-box"><div class="sentence" id="sentence"></div></div>
+
+<div class="speaking-area">
+<div class="target-label">SAY THIS WORD:</div>
+<div class="target-word" id="targetWord">The</div>
+<button class="mic-button" id="micButton" type="button">🎤</button>
+<div class="status" id="status">Tap the microphone and speak!</div>
+<div class="heard" id="heard"></div>
+</div>
+
+<div class="actions">
+<button class="btn btn-retry" id="retryButton" type="button">🔁 Try Again</button>
+<button class="btn btn-next" id="nextButton" type="button" disabled>➡️ Next Word</button>
+</div>
+</section>
+
+<section class="success" id="successScreen">
+<div class="success-cat">🐱</div>
+<h1>🎉 YOU FOUND MOCHA! 🎉</h1>
+<p>Amazing work! You helped Izzy find her lost cat!</p>
+<div class="final-score" id="finalScore"></div>
+<button class="btn btn-restart" id="restartButton" type="button">🔄 Play Again</button>
+</section>
+</main>
+
+<script>
+const questions=[
+{picture:"☀️",sentence:"The sun is bright."},
+{picture:"🐱",sentence:"The cat is small."},
+{picture:"🌳",sentence:"The tree is tall."},
+{picture:"🏃🏻‍♀️",sentence:"Izzy can run."},
+{picture:"🎒",sentence:"I have a bag."},
+{picture:"🌧️",sentence:"It is raining."},
+{picture:"🏠",sentence:"The cat is home."},
+{picture:"❤️",sentence:"I found Mocha."}
+];
+
+let questionIndex=0,wordIndex=0,score=0,attempts=0,isListening=false;
+let recognition=null;
+
+const picture=document.getElementById("picture");
+const sentence=document.getElementById("sentence");
+const targetWord=document.getElementById("targetWord");
+const questionNumber=document.getElementById("questionNumber");
+const micButton=document.getElementById("micButton");
+const nextButton=document.getElementById("nextButton");
+const retryButton=document.getElementById("retryButton");
+const status=document.getElementById("status");
+const heard=document.getElementById("heard");
+const progressText=document.getElementById("progressText");
+const progressFill=document.getElementById("progressFill");
+const izzyMarker=document.getElementById("izzyMarker");
+const questionCard=document.getElementById("questionCard");
+const successScreen=document.getElementById("successScreen");
+const finalScore=document.getElementById("finalScore");
+const restartButton=document.getElementById("restartButton");
+
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+if(SpeechRecognition){
+recognition=new SpeechRecognition();
+recognition.lang="en-US";
+recognition.interimResults=false;
+recognition.maxAlternatives=3;
+recognition.continuous=false;
+
+recognition.onstart=()=>{
+isListening=true;
+micButton.classList.add("listening");
+status.textContent="🎤 Listening... Say the word!";
+heard.textContent="";
+};
+
+recognition.onresult=(event)=>{
+isListening=false;
+micButton.classList.remove("listening");
+const results=event.results[0];
+let transcript="";
+for(let i=0;i<results.length;i++){
+const t=results[i][0].transcript.trim();
+if(t){transcript=t;break;}
+}
+checkAnswer(transcript);
+};
+
+recognition.onerror=(event)=>{
+isListening=false;
+micButton.classList.remove("listening");
+if(event.error==="not-allowed")status.textContent="⚠️ Microphone permission is needed.";
+else if(event.error==="no-speech")status.textContent="😯 I didn't hear you. Try again!";
+else status.textContent="Something went wrong. Try again!";
+};
+
+recognition.onend=()=>{
+isListening=false;
+micButton.classList.remove("listening");
+};
+}else{
+micButton.disabled=true;
+status.textContent="⚠️ Speech recognition is not supported. Try Google Chrome or Microsoft Edge.";
+}
+
+function cleanWord(word){
+return word.replace(/[.,!?;:]/g,"").toLowerCase().trim();
+}
+
+function loadQuestion(){
+const q=questions[questionIndex];
+wordIndex=0;
+picture.textContent=q.picture;
+questionNumber.textContent="QUESTION "+(questionIndex+1);
+createSentence();
+updateTargetWord();
+updateProgress();
+updateMap();
+status.textContent="Tap the microphone and speak!";
+heard.textContent="";
+nextButton.disabled=true;
+}
+
+function createSentence(){
+sentence.innerHTML="";
+questions[questionIndex].sentence.split(" ").forEach((word,index)=>{
+const span=document.createElement("span");
+span.className="word";
+span.textContent=word;
+if(index===wordIndex)span.classList.add("current");
+sentence.appendChild(span);
+});
+}
+
+function updateTargetWord(){
+const words=questions[questionIndex].sentence.split(" ");
+targetWord.textContent=cleanWord(words[wordIndex]);
+createSentence();
+}
+
+micButton.addEventListener("click",()=>{
+if(!recognition)return;
+if(isListening){recognition.stop();return;}
+try{recognition.start();}catch(e){status.textContent="Please wait a moment and try again.";}
+});
+
+function checkAnswer(transcript){
+attempts++;
+const words=questions[questionIndex].sentence.split(" ");
+const expected=cleanWord(words[wordIndex]);
+const spokenWords=transcript.toLowerCase().replace(/[.,!?;:]/g,"").split(/\s+/).filter(Boolean);
+heard.textContent='You said: "'+transcript+'"';
+const isCorrect=spokenWords.some(word=>cleanWord(word)===expected);
+const wordElements=document.querySelectorAll(".word");
+
+if(isCorrect){
+score++;
+wordElements[wordIndex].classList.remove("current");
+wordElements[wordIndex].classList.add("correct");
+status.textContent="🎉 Correct! Great speaking!";
+nextButton.disabled=false;
+}else{
+wordElements[wordIndex].classList.add("wrong");
+status.textContent="❌ Not quite! Listen carefully and try again.";
+setTimeout(()=>wordElements[wordIndex].classList.remove("wrong"),700);
+nextButton.disabled=true;
+}
+}
+
+nextButton.addEventListener("click",()=>{
+const words=questions[questionIndex].sentence.split(" ");
+wordIndex++;
+if(wordIndex>=words.length){
+completeQuestion();
+}else{
+updateTargetWord();
+status.textContent="🎤 Say the next word!";
+heard.textContent="";
+nextButton.disabled=true;
+}
+});
+
+function completeQuestion(){
+status.textContent="⭐ Sentence complete! Izzy moves forward!";
+questionIndex++;
+updateProgress();
+updateMap();
+if(questionIndex>=questions.length){
+setTimeout(showSuccess,900);
+}else{
+setTimeout(loadQuestion,900);
+}
+}
+
+function updateProgress(){
+const completed=Math.min(questionIndex,questions.length);
+const percentage=(completed/questions.length)*100;
+progressText.textContent=completed+" / "+questions.length;
+progressFill.style.width=percentage+"%";
+}
+
+function updateMap(){
+const total=questions.length;
+const position=Math.min(questionIndex,total-1);
+const percentage=(position/(total-1))*90+1;
+izzyMarker.style.left=percentage+"%";
+
+for(let i=0;i<total;i++){
+const checkpoint=document.getElementById("cp"+i);
+checkpoint.classList.remove("completed","current");
+if(i<questionIndex){
+checkpoint.classList.add("completed");
+checkpoint.textContent="✓";
+}else checkpoint.textContent=i+1;
+if(i===questionIndex&&questionIndex<total)checkpoint.classList.add("current");
+}
+}
+
+retryButton.addEventListener("click",()=>{
+status.textContent="🎤 Try saying the word again!";
+heard.textContent="";
+nextButton.disabled=true;
+document.querySelectorAll(".word").forEach(word=>word.classList.remove("wrong"));
+});
+
+function showSuccess(){
+questionCard.style.display="none";
+successScreen.classList.add("show");
+finalScore.textContent="⭐ Speaking Score: "+score+" correct words";
+}
+
+restartButton.addEventListener("click",()=>{
+questionIndex=0;
+wordIndex=0;
+score=0;
+attempts=0;
+questionCard.style.display="block";
+successScreen.classList.remove("show");
+loadQuestion();
+});
+
+loadQuestion();
+</script>
+</body>
+</html>
